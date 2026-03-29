@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kawaii Match Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fff0f5;
+            --primary-color: #ffb7b2;
+            --secondary-color: #ffdac1;
+            --accent-color: #b5ead7;
+            --text-color: #6d6d6d;
+            --card-bg: #ffffff;
+            --correct-color: #98fb98;
+            --wrong-color: #ff9aa2;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-color);
+        }
+
+        h1 {
+            color: #ff9aa2;
+            text-shadow: 2px 2px 0px #fff;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            text-align: center;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            background: white;
+            padding: 10px;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 10px 20px;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--text-color);
+            cursor: pointer;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 10px rgba(255, 183, 178, 0.4);
+        }
+
+        /* Game Container */
+        .game-container {
+            display: none;
+            width: 100%;
+            max-width: 1200px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .game-container.active {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        @media (max-width: 768px) {
+            .game-container.active {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 15px;
+            width: 100%;
+            max-width: 400px;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            border: 4px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(0,0,0,0.1);
+        }
+
+        .card.selected {
+            border-color: var(--primary-color);
+            background-color: #fff5f5;
+            transform: scale(1.02);
+        }
+
+        .card.matched {
+            background-color: var(--correct-color);
+            border-color: #76c893;
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.8);
+        }
+
+        .card.wrong {
+            animation: shake 0.5s;
+            border-color: var(--wrong-color);
+            background-color: #ffecec;
+        }
+
+        .card-img {
+            max-width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+            border-radius: 15px;
+            margin-bottom: 10px;
+        }
+
+        .card-text {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #888;
+            text-align: center;
+        }
+
+        .card-words {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            text-align: center;
+        }
+
+        .word-en {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #ff9aa2;
+        }
+
+        .word-ru {
+            font-size: 1.3rem;
+            font-weight: 500;
+            color: #aaa;
+        }
+
+        .card-transcription {
+            font-size: 1.8rem;
+            font-family: 'Courier New', monospace;
+            color: #aaa;
+            background: #f0f0f0;
+            padding: 10px 20px;
+            border-radius: 15px;
+        }
+
+        .speaker-icon {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 1.5rem;
+            opacity: 0.5;
+            cursor: pointer;
+        }
+        
+        .speaker-icon:hover {
+            opacity: 1;
+            color: var(--primary-color);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-10px); }
+            100% { transform: translateX(0); }
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            animation: fall linear forwards;
+            z-index: 999;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(720deg); }
+        }
+
+        .win-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+            text-align: center;
+            z-index: 1000;
+            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .win-message.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .win-message h2 {
+            color: var(--primary-color);
+            font-size: 3rem;
+            margin: 0 0 20px 0;
+        }
+
+        .restart-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: inherit;
+            font-weight: 700;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>✨ Найди Пару! ✨</h1>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab(1)">Слово</button>
+        <button class="tab-btn" onclick="switchTab(2)">Транскрипция</button>
+        <button class="tab-btn" onclick="switchTab(3)">Звук</button>
+    </div>
+
+    <!-- Tab 1: Word -->
+    <div id="tab1" class="game-container active">
+        <div class="column" id="col1-img"></div>
+        <div class="column" id="col1-text"></div>
+    </div>
+
+    <!-- Tab 2: Transcription -->
+    <div id="tab2" class="game-container">
+        <div class="column" id="col2-img"></div>
+        <div class="column" id="col2-trans"></div>
+    </div>
+
+    <!-- Tab 3: Sound -->
+    <div id="tab3" class="game-container">
+        <div class="column" id="col3-img"></div>
+        <div class="column" id="col3-sound"></div>
+    </div>
+
+    <div class="win-message" id="winMsg">
+        <h2>Молодец! 🎉</h2>
+        <button class="restart-btn" onclick="resetGame()">Играть снова</button>
+    </div>
+
+    <script>
+        const data = [
+            { id: 'cute', word: 'cute', wordRu: 'милый', trans: '/kjuːt/', img: 'https://image.qwenlm.ai/public_source/48fb3e80-2468-4730-99bb-5fe3f74b2f3d/1fde20ccb-8fa7-4105-b650-11b7a0ff2ade.png' },
+            { id: 'mute', word: 'mute', wordRu: 'без звука', trans: '/mjuːt/', img: 'https://image.qwenlm.ai/public_source/48fb3e80-2468-4730-99bb-5fe3f74b2f3d/10a123e5b-455e-4520-a0a2-d1589e15921f.png' },
+            { id: 'tune', word: 'tune', wordRu: 'мелодия', trans: '/tjuːn/', img: 'https://image.qwenlm.ai/public_source/48fb3e80-2468-4730-99bb-5fe3f74b2f3d/1a3566b04-3a54-4a35-bec0-a9383bff3148.png' },
+            { id: 'mule', word: 'mule', wordRu: 'мул', trans: '/mjuːl/', img: 'https://image.qwenlm.ai/public_source/48fb3e80-2468-4730-99bb-5fe3f74b2f3d/14b74819e-dad3-4c65-84c0-733f1d29bdec.png' },
+            { id: 'cube', word: 'cube', wordRu: 'куб', trans: '/kjuːb/', img: 'https://image.qwenlm.ai/public_source/48fb3e80-2468-4730-99bb-5fe3f74b2f3d/1ab3e8575-2640-405c-8908-d1bf035f39b8.png' },
+            { id: 'tube', word: 'tube', wordRu: 'трубка', trans: '/tjuːb/', img: 'https://image.qwenlm.ai/public_source/48fb3e80-2468-4730-99bb-5fe3f74b2f3d/1ce7247d8-1aed-45f4-bd89-816b15d4ff6a.png' },
+            { id: 'music', word: 'music', wordRu: 'музыка', trans: '/ˈmjuzɪk/', img: 'https://image.qwenlm.ai/public_source/48fb3e80-2468-4730-99bb-5fe3f74b2f3d/1adecba18-9375-4d8f-a63d-303f12221823.png' },
+            { id: 'huge', word: 'huge', wordRu: 'огромный', trans: '/hjuːdʒ/', img: 'https://image.qwenlm.ai/public_source/48fb3e80-2468-4730-99bb-5fe3f74b2f3d/1b4daf984-bc13-4e38-9f48-d3784781b6c7.png' }
+        ];
+
+        let currentTab = 1;
+        let selectedLeft = null;
+        let selectedRight = null;
+        let matchesFound = 0;
+
+        function shuffle(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function createCard(item, type, side, tab) {
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.dataset.id = item.id;
+            div.dataset.side = side;
+            
+            if (side === 'left') {
+                const img = document.createElement('img');
+                img.src = item.img;
+                img.className = 'card-img';
+                div.appendChild(img);
+                
+                // For Tab 1, add Russian and English words under image
+                if (tab === 1) {
+                    const wordsDiv = document.createElement('div');
+                    wordsDiv.className = 'card-words';
+                    wordsDiv.innerHTML = `
+                        <div class="word-en">${item.word}</div>
+                        <div class="word-ru">${item.wordRu}</div>
+                    `;
+                    div.appendChild(wordsDiv);
+                }
+            } else {
+                if (type === 'word') {
+                    div.innerHTML = `<div class="card-text">${item.word}</div>`;
+                } else if (type === 'trans') {
+                    div.innerHTML = `<div class="card-transcription">${item.trans}</div>`;
+                } else if (type === 'sound') {
+                    div.innerHTML = `
+                        <div class="card-text">🔊 Слушай</div>
+                        <div class="speaker-icon" onclick="event.stopPropagation(); playSound('${item.word}')">🔊</div>
+                    `;
+                    div.onclick = () => handleCardClick(div);
+                    div.addEventListener('mouseenter', () => playSound(item.word));
+                }
+            }
+
+            div.onclick = () => handleCardClick(div);
+            return div;
+        }
+
+        function initGame() {
+            document.querySelectorAll('.column').forEach(col => col.innerHTML = '');
+            matchesFound = 0;
+            document.getElementById('winMsg').classList.remove('show');
+
+            const shuffledData = shuffle([...data]);
+            const shuffledRight = shuffle([...data]);
+
+            // Tab 1
+            shuffledData.forEach(item => {
+                document.getElementById('col1-img').appendChild(createCard(item, 'img', 'left', 1));
+            });
+            shuffledRight.forEach(item => {
+                document.getElementById('col1-text').appendChild(createCard(item, 'word', 'right', 1));
+            });
+
+            // Tab 2
+            const shuffledData2 = shuffle([...data]);
+            const shuffledRight2 = shuffle([...data]);
+            shuffledData2.forEach(item => {
+                document.getElementById('col2-img').appendChild(createCard(item, 'img', 'left', 2));
+            });
+            shuffledRight2.forEach(item => {
+                document.getElementById('col2-trans').appendChild(createCard(item, 'trans', 'right', 2));
+            });
+
+            // Tab 3
+            const shuffledData3 = shuffle([...data]);
+            const shuffledRight3 = shuffle([...data]);
+            shuffledData3.forEach(item => {
+                document.getElementById('col3-img').appendChild(createCard(item, 'img', 'left', 3));
+            });
+            shuffledRight3.forEach(item => {
+                document.getElementById('col3-sound').appendChild(createCard(item, 'sound', 'right', 3));
+            });
+        }
+
+        function handleCardClick(card) {
+            if (card.classList.contains('matched')) return;
+            
+            if (card.dataset.side === 'left') {
+                const item = data.find(d => d.id === card.dataset.id);
+                playSound(item.word);
+            }
+
+            if (card.classList.contains('selected')) {
+                card.classList.remove('selected');
+                if (card.dataset.side === 'left') selectedLeft = null;
+                else selectedRight = null;
+                return;
+            }
+
+            const side = card.dataset.side;
+            const currentSelection = side === 'left' ? selectedLeft : selectedRight;
+            
+            if (currentSelection) {
+                currentSelection.classList.remove('selected');
+            }
+
+            card.classList.add('selected');
+            if (side === 'left') selectedLeft = card;
+            else selectedRight = card;
+
+            checkMatch();
+        }
+
+        function checkMatch() {
+            if (selectedLeft && selectedRight) {
+                if (selectedLeft.dataset.id === selectedRight.dataset.id) {
+                    selectedLeft.classList.add('matched');
+                    selectedRight.classList.add('matched');
+                    
+                    const item = data.find(d => d.id === selectedLeft.dataset.id);
+                    setTimeout(() => playSound(item.word), 200);
+
+                    selectedLeft = null;
+                    selectedRight = null;
+                    matchesFound++;
+
+                    if (matchesFound === data.length) {
+                        setTimeout(() => {
+                            document.getElementById('winMsg').classList.add('show');
+                            createConfetti();
+                        }, 1000);
+                    }
+                } else {
+                    selectedLeft.classList.add('wrong');
+                    selectedRight.classList.add('wrong');
+                    
+                    setTimeout(() => {
+                        if(selectedLeft) selectedLeft.classList.remove('selected', 'wrong');
+                        if(selectedRight) selectedRight.classList.remove('selected', 'wrong');
+                        selectedLeft = null;
+                        selectedRight = null;
+                    }, 500);
+                }
+            }
+        }
+
+        function playSound(text) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9;
+                utterance.pitch = 1.2;
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function switchTab(tabNum) {
+            currentTab = tabNum;
+            document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx + 1 === tabNum);
+            });
+            document.querySelectorAll('.game-container').forEach((container, idx) => {
+                container.classList.toggle('active', idx + 1 === tabNum);
+            });
+            selectedLeft = null;
+            selectedRight = null;
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        function createConfetti() {
+            const colors = ['#ffb7b2', '#ffdac1', '#b5ead7', '#c7ceea', '#e2f0cb'];
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDuration = Math.random() * 3 + 2 + 's';
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 5000);
+            }
+        }
+
+        initGame();
+
+    </script>
+</body>
+</html>
+
